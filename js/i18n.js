@@ -32,7 +32,7 @@ const DICT = {
   "input.title": { ru: "Постановка задачи", en: "Problem input", de: "Aufgabenstellung" },
   "input.tab.text": { ru: "Текст", en: "Text", de: "Text" },
   "input.tab.image": { ru: "Изображение", en: "Image", de: "Bild" },
-  "input.tab.ai": { ru: "ИИ-понимание", en: "AI understanding", de: "KI-Verständnis" },
+  "input.tab.ai": { ru: "GPT", en: "GPT", de: "GPT" },
   "input.relname": { ru: "Имя отношения", en: "Relation name", de: "Relationsname" },
   "input.fds": { ru: "Зависимости и атрибуты", en: "Dependencies & attributes", de: "Abhängigkeiten & Attribute" },
   "input.placeholder": {
@@ -57,6 +57,34 @@ const DICT = {
     ru: "OCR работает офлайн (рус/англ/нем). Для рукописного и сложного текста используйте ИИ-понимание.",
     en: "OCR runs offline (rus/eng/deu). For handwriting or complex layouts use AI understanding.",
     de: "OCR läuft offline (rus/eng/deu). Für Handschrift oder komplexe Layouts KI-Verständnis nutzen.",
+  },
+
+  /* ------------------------- built-in free GPT (offline) ---------------------- */
+  "gpt.title": { ru: "Бесплатный встроенный анализатор", en: "Free built-in analyzer", de: "Kostenlose integrierte Analyse" },
+  "gpt.desc": {
+    ru: "Работает офлайн, без ключа и регистрации. Распознаёт сущности и связи из обычного текста (рус/англ/нем) и сразу строит диаграммы и нормализации.",
+    en: "Runs offline, no key, no sign-up. Detects entities and relationships from plain text (rus/eng/deu) and builds the diagrams and normalizations instantly.",
+    de: "Läuft offline, ohne Schlüssel, ohne Anmeldung. Erkennt Entitäten und Beziehungen aus normalem Text (rus/eng/deu) und erstellt sofort Diagramme und Normalisierungen.",
+  },
+  "gpt.placeholder": {
+    ru: "Например: Каждый студент учится в одной группе. Группа определяет куратора. Номер студента и название курса определяют оценку. Номер студента — первичный ключ.",
+    en: "e.g.: Each student belongs to one group. The group determines the tutor. The student id and the course title determine the grade. The student id is the primary key.",
+    de: "z. B.: Jeder Student gehört zu einer Gruppe. Die Gruppe bestimmt den Tutor. Die Matrikelnummer und der Kurstitel bestimmen die Note. Die Matrikelnummer ist der Primärschlüssel.",
+  },
+  "gpt.run": { ru: "Распознать связи и решить", en: "Detect relationships & solve", de: "Beziehungen erkennen & lösen" },
+  "gpt.detected": { ru: "Распознанные элементы", en: "Detected elements", de: "Erkannte Elemente" },
+  "gpt.entities": { ru: "Сущности и атрибуты", en: "Entities & attributes", de: "Entitäten & Attribute" },
+  "gpt.relations": { ru: "Связи (функциональные зависимости)", en: "Relationships (functional dependencies)", de: "Beziehungen (funktionale Abhängigkeiten)" },
+  "gpt.none": {
+    ru: "Связи не распознаны. Переформулируйте (например «X определяет Y», «у каждого X один Y») или используйте стрелки A → B.",
+    en: "No relationships detected. Rephrase (e.g. “X determines Y”, “each X has one Y”) or use arrows A → B.",
+    de: "Keine Beziehungen erkannt. Umformulieren (z. B. „X bestimmt Y“, „jeder X hat ein Y“) oder Pfeile A → B verwenden.",
+  },
+  "gpt.deep": { ru: "Глубокий разбор через Claude", en: "Deep parse via Claude", de: "Tiefe Analyse via Claude" },
+  "gpt.deepHint": {
+    ru: "Для очень сложного или рукописного текста подключите ключ Claude в настройках — это необязательно.",
+    en: "For very complex or handwritten text, add a Claude key in Settings — optional.",
+    de: "Für sehr komplexen oder handschriftlichen Text einen Claude-Schlüssel in den Einstellungen hinterlegen — optional.",
   },
 
   /* ---------------------------------- AI -------------------------------------- */

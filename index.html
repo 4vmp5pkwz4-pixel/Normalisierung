@@ -91,13 +91,17 @@
             </div>
 
             <div class="itab" id="itab-ai">
-              <h3 data-i18n="ai.title">Built-in AI assistant</h3>
-              <p class="hint" data-i18n="ai.desc"></p>
-              <textarea id="aiInput" class="text-area small" spellcheck="false" data-i18n-ph="input.placeholder"></textarea>
+              <h3 data-i18n="gpt.title">Free built-in analyzer</h3>
+              <p class="hint" data-i18n="gpt.desc"></p>
+              <textarea id="aiInput" class="text-area small" spellcheck="false" data-i18n-ph="gpt.placeholder"></textarea>
               <div class="row gap">
-                <button class="btn btn-primary" id="aiUnderstandBtn" data-i18n="ai.run">Understand task with AI</button>
+                <button class="btn btn-primary" id="aiSmartBtn" data-i18n="gpt.run">Detect relationships &amp; solve</button>
               </div>
-              <p class="hint warn" id="aiNeedKey" data-i18n="ai.needKey" hidden></p>
+              <div class="detected" id="detected" hidden></div>
+              <div class="gpt-deep">
+                <button class="btn btn-ghost" id="aiUnderstandBtn" data-i18n="gpt.deep" hidden>Deep parse via Claude</button>
+                <p class="hint" id="aiDeepHint" data-i18n="gpt.deepHint"></p>
+              </div>
               <div class="ai-status" id="aiStatus" hidden></div>
             </div>
           </div>

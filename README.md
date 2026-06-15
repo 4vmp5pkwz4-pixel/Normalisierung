@@ -36,8 +36,14 @@ with **day and night** themes. Runs on any device, in any browser, with no insta
     `C ↠ A` (MVD), brace grouping, and strips RU/EN/DE keywords. It auto-detects the single-letter
     convention (`AB` = {A,B}) while keeping named attributes (`StudentID`) intact.
   - **Image** — offline OCR (Tesseract.js, rus+eng+deu) reads a photo of the task.
-  - **Built-in AI** — optionally, Anthropic Claude reads a task in **any language**, from text or
-    image, and extracts the relation and dependencies; it can also explain the full solution.
+  - **Built-in free GPT — offline, no key, no sign-up.** A local multilingual engine reads a task
+    written in plain prose (RU/EN/DE), detects the entities and relationships ("each student has one
+    advisor", "X determines Y", "one customer has many orders", "the order number is the primary
+    key"), folds inflected/plural variants onto one attribute, and feeds the result straight into the
+    analyzer and every diagram. Runs entirely in the browser. The Text tab also falls back to it
+    automatically when you paste prose instead of arrows.
+  - **Optional Claude** — for very messy or handwritten text, an Anthropic key (yours, stored
+    locally) enables a deeper parse and written explanations.
 
 ---
 
@@ -62,11 +68,17 @@ C → D
 Press **Analyze**. Then explore the Relational model, ER diagram, 3D structure and Steps modules,
 or decompose to 3NF / BCNF / 4NF.
 
-### Optional AI (Anthropic Claude)
+### The free built-in GPT
+
+Open the **GPT** tab, type the problem in ordinary sentences (any of the three languages), and press
+**Detect relationships & solve**. It works offline — no key, no registration — and immediately
+builds the relational model, ER diagram, 3D structure and normalizations.
+
+### Optional Claude (only for hard cases)
 
 Open **Settings**, paste an Anthropic API key and pick a model (default `claude-opus-4-8`).
-The "AI understanding" tab then extracts a relation from prose or an uploaded image, and
-"Explain the solution" produces a written walk-through in the chosen language.
+A "Deep parse via Claude" button then appears for messy prose or photos, and "Explain the solution"
+produces a written walk-through in the chosen language.
 
 **Privacy:** the key is stored **only in your browser** (`localStorage`) and sent **directly** to
 Anthropic from your browser (using the official direct-browser-access header). It is shared with no

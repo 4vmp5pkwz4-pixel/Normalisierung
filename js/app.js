@@ -5,6 +5,7 @@
 
 import { t, setLang, getLang, applyI18n, LANGS, NF_THEORY } from "./i18n.js";
 import { parseProblem, relationToText } from "./parser.js";
+import { extractRelation } from "./nlu.js";
 import { analyze } from "./engine/normalforms.js";
 import { closure, candidateKeys, fmtSet, uniqueSorted } from "./engine/core.js";
 import { synthesize3NF, bcnfDecompose, fourNFDecompose } from "./engine/decompose.js";
@@ -155,8 +156,14 @@ function wireText() {
 }
 
 function runAnalyzeFromText() {
-  const parsed = parseProblem($("fdInput").value);
+  const text = $("fdInput").value;
+  let parsed = parseProblem(text);
   if ($("relName").value.trim()) parsed.name = $("relName").value.trim();
+  // prose fallback: no symbolic dependencies found → try the free offline GPT
+  if (!parsed.fds.length && !parsed.mvds.length && /\p{L}/u.test(text)) {
+    const nlu = extractRelation(text, parsed.name);
+    if (nlu.fds.length) parsed = { name: parsed.name, attributes: nlu.attributes, fds: nlu.fds, mvds: [], warnings: [] };
+  }
   showParsed(parsed);
   runAnalysis(parsed);
 }
@@ -262,6 +269,7 @@ function kvFds(label, fds) {
   return row;
 }
 function span(cls, text) { const s = document.createElement("span"); s.className = cls; s.textContent = text; return s; }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
 /* ----------------------------- closure calc ------------------------------ */
 function buildClosureTools() {
@@ -484,9 +492,7 @@ async function runOcr() {
     const text = await AI.recognizeImage(currentImageDataUrl, "rus+eng+deu", (p) => { bar.style.width = Math.round(p * 100) + "%"; });
     if (text) {
       switchToTextTab(text);
-      const parsed = parseProblem(text);
-      showParsed(parsed);
-      runAnalysis(parsed);
+      runAnalyzeFromText();   // symbolic parse, with free GPT fallback for prose
       toast("OCR ✓");
     } else toast(t("err.ocr"));
   } catch (e) {
@@ -502,12 +508,48 @@ function switchToTextTab(text) {
 
 /* ---------------------------------- AI ----------------------------------- */
 function wireAi() {
+  $("aiSmartBtn").addEventListener("click", runSmart);
   $("aiUnderstandBtn").addEventListener("click", runUnderstand);
   refreshAiKeyHint();
 }
 function refreshAiKeyHint() {
-  const need = !AI.hasKey();
-  $("aiNeedKey").hidden = !need;
+  // the free local GPT always works; the Claude "deep parse" button only when a key is set
+  $("aiUnderstandBtn").hidden = !AI.hasKey();
+}
+
+/** Free, offline relationship extraction (no key, no network). */
+function runSmart() {
+  const text = $("aiInput").value.trim() || $("fdInput").value.trim();
+  if (!text) { toast(t("warn.no-dependencies")); return; }
+  const name = $("relName").value.trim() || "R";
+  const r = extractRelation(text, name);
+  showDetected(r);
+  if (!r.fds.length) return;
+  applyRelationToInputs(r);
+  runAnalysis({ name: r.name, attributes: r.attributes, fds: r.fds, mvds: r.mvds || [], warnings: [] });
+}
+
+function showDetected(r) {
+  const box = $("detected");
+  box.hidden = false; box.innerHTML = "";
+  box.append(el("div", "detected-head", t("gpt.detected")));
+  const er = el("div", "detected-row");
+  er.append(el("span", "detected-label", t("gpt.entities")));
+  const ec = el("div", "chips");
+  if (r.entities.length) r.entities.forEach((a) => ec.append(el("span", "chip chip-attr", a)));
+  else ec.append(el("span", "muted", "∅"));
+  er.append(ec); box.append(er);
+  const rr = el("div", "detected-row");
+  rr.append(el("span", "detected-label", t("gpt.relations")));
+  const rc = el("div", "fd-list");
+  if (r.relations.length) r.relations.forEach((s) => rc.append(el("span", "fd-pill", s)));
+  else rc.append(el("span", "muted", t("gpt.none")));
+  rr.append(rc); box.append(rr);
+}
+
+function applyRelationToInputs(rel) {
+  $("relName").value = rel.name || "R";
+  $("fdInput").value = relationToText(rel);
 }
 async function runUnderstand() {
   if (!AI.hasKey()) { refreshAiKeyHint(); showPanel("settings"); return; }
@@ -519,11 +561,8 @@ async function runUnderstand() {
   try {
     const rel = text ? await AI.understandText(text) : await AI.understandImage(currentImageDataUrl);
     status.className = "ai-status ok"; status.textContent = "✓ " + relationToText(rel).split("\n")[0];
-    $("relName").value = rel.name || "R";
-    $("fdInput").value = relationToText(rel).split("\n").slice(1).join("\n");
-    const parsed = { name: rel.name || "R", attributes: rel.attributes, fds: rel.fds, mvds: rel.mvds, warnings: [] };
-    showParsed(parsed);
-    runAnalysis(parsed);
+    applyRelationToInputs(rel);
+    runAnalysis({ name: rel.name || "R", attributes: rel.attributes, fds: rel.fds, mvds: rel.mvds, warnings: [] });
   } catch (e) {
     status.className = "ai-status err"; status.textContent = t("err.ai") + ": " + (e.message || e);
   } finally { btn.disabled = false; }

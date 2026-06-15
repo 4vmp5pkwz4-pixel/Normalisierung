@@ -4,7 +4,7 @@
  * background). Cross-origin requests (the Three.js / Tesseract.js CDN) are not
  * intercepted, so they always go to the network. The core engine works offline.
  */
-const CACHE = "norma-v1";
+const CACHE = "norma-v2";
 const SHELL = [
   "./",
   "./index.html",
@@ -14,6 +14,7 @@ const SHELL = [
   "./js/app.js",
   "./js/i18n.js",
   "./js/parser.js",
+  "./js/nlu.js",
   "./js/steps.js",
   "./js/ai.js",
   "./js/engine/core.js",
