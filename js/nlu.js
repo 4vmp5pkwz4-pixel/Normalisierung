@@ -63,9 +63,17 @@ const EACH_ONE = [
 /* "one A has many B"  →  B → A */
 const ONE_MANY = [
   /(?:one|a|an|each|every)\s+(.+?)\s+(?:has|have|can have|may have|contains)\s+(?:many|multiple|several|zero or more)\s+(.+?)(?:[.,;]|$)/iu,
-  /(?:один|одна|одно|у одного|каждый)\s+(.+?)\s+(?:имеет|может иметь|содержит)\s+(?:много|несколько|многие)\s+(.+?)(?:[.,;]|$)/iu,
-  /(?:ein|eine|jeder)\s+(.+?)\s+(?:hat|enthält)\s+(?:viele|mehrere)\s+(.+?)(?:[.,;]|$)/iu,
+  /(?:один|одна|одно|у одного|каждый)\s+(.+?)\s+(?:имеет|может иметь|содержит|включает)\s+(?:много|несколько|многие)\s+(.+?)(?:[.,;]|$)/iu,
+  /(?:ein|eine|jeder|jede|jedes)\s+(.+?)\s+(?:hat|enthält|besitzt|umfasst|besteht aus)\s+(?:viele|mehrere|beliebig viele|n)\s+(.+?)(?:[.,;]|$)/iu,
 ];
+/* "each/every X is assigned to one Y" (DE: ...ist einer Y zugeordnet)  →  X → Y */
+const ASSIGNED_ONE = [
+  /(?:jeder|jede|jedes)\s+(.+?)\s+ist\s+(?:genau\s+)?(?:einem|einer|einen|ein|eine)\s+(.+?)\s+zugeordnet/iu,
+  /(?:each|every)\s+(.+?)\s+is\s+assigned\s+to\s+(?:exactly\s+)?(?:one|a|an)\s+(.+?)(?:[.,;]|$)/iu,
+  /(?:каждый|каждая|каждое)\s+(.+?)\s+(?:закреплён|закреплен|назначен[аоы]?|привязан[аоы]?)\s+(?:за|к)\s+(?:одному|одной|одним)\s+(.+?)(?:[.,;]|$)/iu,
+];
+/* explicit cardinality notation:  X 1:n Y   X n:1 Y   X 1:1 Y   X n:m Y */
+const CARD_RE = /([\p{L}][\p{L}\p{N} _-]*?)\s*(1\s*:\s*n|1\s*:\s*\*|1\s*:\s*m|n\s*:\s*1|m\s*:\s*1|\*\s*:\s*1|1\s*:\s*1|n\s*:\s*m|m\s*:\s*n)\s*([\p{L}][\p{L}\p{N} _-]*)/iu;
 
 export function extractRelation(text, name = "R") {
   const fds = [];
@@ -103,9 +111,24 @@ export function extractRelation(text, name = "R") {
       continue;
     }
 
-    // 3) cardinality phrasings
-    if (matchCard(s, ONE_MANY, true)) continue;   // one A has many B → B→A
-    if (matchCard(s, EACH_ONE, false)) continue;  // each X has one Y → X→Y
+    // 3) explicit cardinality notation (Abteilung 1:n Mitarbeiter)
+    const cm = CARD_RE.exec(s);
+    if (cm) {
+      const x = operandToAttributes(cm[1]);
+      const y = operandToAttributes(cm[3]);
+      const card = cm[2].replace(/\s+/g, "").toLowerCase();
+      if (x.length && y.length) {
+        if (/^1:(n|m|\*)$/.test(card)) { addFD(y, x); continue; }        // one X ↔ many Y → Y→X
+        if (/^(n|m|\*):1$/.test(card)) { addFD(x, y); continue; }        // many X ↔ one Y → X→Y
+        if (card === "1:1") { addFD(x, y); addFD(y, x); continue; }      // 1:1 → both ways
+        if (/^(n:m|m:n)$/.test(card)) continue;                          // associative → no FD
+      }
+    }
+
+    // 4) cardinality phrasings
+    if (matchCard(s, ONE_MANY, true)) continue;     // one A has many B → B→A
+    if (matchCard(s, ASSIGNED_ONE, false)) continue; // each X is assigned to one Y → X→Y
+    if (matchCard(s, EACH_ONE, false)) continue;     // each X has one Y → X→Y
   }
 
   // Fold inflected / singular-plural variants (Отдел↔Отделе, Order↔Orders) onto a

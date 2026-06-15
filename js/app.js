@@ -65,8 +65,15 @@ function init() {
   $("relName").value = "R";
   $("fdInput").value = "R(A, B, C, D)\nA, B → C\nC → D";
 
-  // offline support (best-effort; ignored on file:// or unsupported browsers)
+  // offline support + auto-update: when a newer service worker takes control
+  // (e.g. after a deploy), reload once so users never get stuck on a stale build.
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    if (navigator.serviceWorker.controller) {
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshing) return; refreshing = true; location.reload();
+      });
+    }
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 }
@@ -161,12 +168,13 @@ async function runAnalyzeFromText() {
   if ($("relName").value.trim()) parsed.name = $("relName").value.trim();
   // prose fallback: no symbolic dependencies found → free offline GPT, then free online AI
   if (!parsed.fds.length && !parsed.mvds.length && /\p{L}/u.test(text)) {
-    const nlu = extractRelation(text, parsed.name);
-    if (nlu.fds.length) parsed = relToParsed(nlu);
-    else if (AI.freeAIEnabled()) {
+    let got = null;
+    if (AI.freeAIEnabled()) {
       toast(t("gpt.online"));
-      try { const rel = await AI.freeUnderstand(text); if (rel.fds.length) parsed = relToParsed(rel); } catch {}
+      try { const rel = await AI.freeUnderstand(text); if (rel.fds.length) got = rel; } catch {}
     }
+    if (!got) { const nlu = extractRelation(text, parsed.name); if (nlu.fds.length) got = nlu; }
+    if (got) parsed = relToParsed(got);
   }
   showParsed(parsed);
   runAnalysis(parsed);
@@ -533,23 +541,31 @@ async function runSmart() {
   if (!text) { toast(t("warn.no-dependencies")); return; }
   const name = $("relName").value.trim() || "R";
   const status = $("aiStatus");
+  const hasArrows = /[→↠]|->|=>/.test(text);
 
   const local = extractRelation(text, name);
-  if (local.fds.length) { setStatus(status, "ok", "✓ " + t("gpt.local")); useExtracted(local); return; }
 
-  if (AI.freeAIEnabled()) {
-    setStatus(status, "loading", t("gpt.online"));
-    const btn = $("aiSmartBtn"); btn.disabled = true;
-    try {
-      const rel = await AI.freeUnderstand(text);
-      if (rel.fds.length) { setStatus(status, "ok", "✓ " + t("gpt.onlineOk")); useExtracted(rel); return; }
-      showDetected(local); setStatus(status, "err", t("gpt.none"));
-    } catch {
-      showDetected(local); setStatus(status, "err", t("gpt.onlineFail"));
-    } finally { btn.disabled = false; }
+  // Symbolic input, or online disabled → offline analyzer only.
+  if (hasArrows || !AI.freeAIEnabled()) {
+    if (local.fds.length) { setStatus(status, "ok", "✓ " + t("gpt.local")); useExtracted(local); }
+    else { showDetected(local); setStatus(status, "err", t("gpt.none")); }
     return;
   }
-  showDetected(local); setStatus(status, "err", t("gpt.none"));
+
+  // Prose + free online AI on → the online LLM is the primary brain; offline is
+  // an instant preview and the fallback if the service can't be reached.
+  if (local.entities.length || local.fds.length) showDetected(local);
+  setStatus(status, "loading", t("gpt.online"));
+  const btn = $("aiSmartBtn"); btn.disabled = true;
+  try {
+    const rel = await AI.freeUnderstand(text);
+    if (rel.fds.length) { setStatus(status, "ok", "✓ " + t("gpt.onlineOk")); useExtracted(rel); return; }
+    if (local.fds.length) { setStatus(status, "ok", "✓ " + t("gpt.local")); useExtracted(local); return; }
+    showDetected(local); setStatus(status, "err", t("gpt.none"));
+  } catch {
+    if (local.fds.length) { setStatus(status, "warn", "⚠ " + t("gpt.onlineUsedOffline")); useExtracted(local); return; }
+    showDetected(local); setStatus(status, "err", t("gpt.onlineFail"));
+  } finally { btn.disabled = false; }
 }
 
 function useExtracted(r) {

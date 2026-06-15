@@ -39,11 +39,21 @@ export function hasKey() {
 }
 
 const EXTRACT_SYSTEM =
-  "You are a precise database-theory assistant. Extract the relation schema and dependencies from the user's task, which may be in any language (Russian, English, German, etc.) and may come from an image. " +
-  "Treat single uppercase letters as separate attributes (so 'AB' means attributes A and B), but keep multi-word/identifier names intact (e.g. 'StudentID'). " +
-  "Respond with ONLY a JSON object, no prose, no markdown fences, in exactly this shape:\n" +
+  "You are a precise database-modeling assistant. The user gives a database task in ANY language " +
+  "(Russian, English, German, …) and ANY form: prose, an ER description, cardinalities (1:n, n:m), a " +
+  "list of tables, exam instructions, or a photo. Your job: recover the UNIVERSAL RELATION and its " +
+  "functional dependencies so a normalizer can process it.\n" +
+  "Steps: (1) identify every entity, attribute and primary key; give self-explanatory names (single " +
+  "tokens, e.g. StudentId, CourseTitle). (2) Treat single uppercase letters as separate attributes " +
+  "('AB' = A and B); keep multi-word names intact. (3) Derive ALL functional dependencies that hold, " +
+  "INCLUDING those implied by: primary keys (key → all attributes of its table), and relationship " +
+  "cardinalities — a 1:n relationship means the key on the many-side determines the key/attributes on " +
+  "the one-side; 1:1 gives FDs both ways; n:m gives none. If an entity has no explicit attributes, " +
+  "invent a key id for it. Put every attribute into one universal relation.\n" +
+  "Respond with ONLY a JSON object, no prose, no markdown fences:\n" +
   '{"name":"R","attributes":["A","B"],"fds":[{"lhs":["A"],"rhs":["B"]}],"mvds":[{"lhs":["A"],"rhs":["B"]}]}\n' +
-  "Include every attribute that appears, even ones only present in dependencies. Use [] for mvds if there are none.";
+  "Include every attribute that appears anywhere. Use [] for mvds if there are none. If the text truly " +
+  "contains no entities or dependencies, return attributes:[] and fds:[].";
 
 /** Ask Claude to extract a relation from free text. Returns {name, attributes, fds, mvds}. */
 export async function understandText(text) {

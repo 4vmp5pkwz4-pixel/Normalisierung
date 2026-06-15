@@ -89,6 +89,11 @@ const DICT = {
   "gpt.local": { ru: "Распознано офлайн-анализатором", en: "Recognized by the offline analyzer", de: "Vom Offline-Analyzer erkannt" },
   "gpt.online": { ru: "Бесплатный онлайн-ИИ анализирует…", en: "Free online AI is analyzing…", de: "Kostenlose Online-KI analysiert…" },
   "gpt.onlineOk": { ru: "Распознано бесплатным онлайн-ИИ", en: "Recognized by the free online AI", de: "Von der kostenlosen Online-KI erkannt" },
+  "gpt.onlineUsedOffline": {
+    ru: "Онлайн-ИИ недоступен — показан результат офлайн-анализатора.",
+    en: "Online AI unavailable — showing the offline analyzer's result.",
+    de: "Online-KI nicht verfügbar — Ergebnis des Offline-Analyzers wird angezeigt.",
+  },
   "gpt.onlineFail": {
     ru: "Бесплатный онлайн-ИИ сейчас недоступен. Попробуйте ещё раз или переформулируйте текст.",
     en: "The free online AI is unavailable right now. Try again or rephrase the text.",
