@@ -1,0 +1,17 @@
+{
+  "name": "NORMA — Normalization Studio",
+  "short_name": "NORMA",
+  "description": "Analyze, solve and visualize all database normal forms (1NF–5NF, BCNF) in Russian, English and German.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0e1a",
+  "theme_color": "#0a0e1a",
+  "categories": ["education", "productivity", "utilities"],
+  "icons": [
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
