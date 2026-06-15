@@ -68,11 +68,18 @@ C → D
 Press **Analyze**. Then explore the Relational model, ER diagram, 3D structure and Steps modules,
 or decompose to 3NF / BCNF / 4NF.
 
-### The free built-in GPT
+### The free built-in GPT (no key, no sign-up)
 
 Open the **GPT** tab, type the problem in ordinary sentences (any of the three languages), and press
-**Detect relationships & solve**. It works offline — no key, no registration — and immediately
-builds the relational model, ER diagram, 3D structure and normalizations.
+**Detect relationships & solve**. Two free layers run automatically:
+
+1. an **instant offline analyzer** (rule-based, private, works with no network); and
+2. if that finds nothing, a **free online AI** with no key and no registration (via the keyless
+   pollinations.ai service) that parses arbitrary prose.
+
+The online layer is a switch in **Settings → Free AI (online, no key)**, on by default; turn it off
+to stay fully offline. Either way it immediately builds the relational model, ER diagram, 3D
+structure and normalizations.
 
 ### Optional Claude (only for hard cases)
 

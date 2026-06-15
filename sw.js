@@ -4,7 +4,7 @@
  * background). Cross-origin requests (the Three.js / Tesseract.js CDN) are not
  * intercepted, so they always go to the network. The core engine works offline.
  */
-const CACHE = "norma-v2";
+const CACHE = "norma-v3";
 const SHELL = [
   "./",
   "./index.html",
@@ -35,6 +35,8 @@ self.addEventListener("activate", (e) => {
   );
 });
 
+// Network-first for our own files: always serve the latest when online, fall
+// back to cache only when offline. Avoids stale app versions after a deploy.
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -42,13 +44,14 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return; // let CDN libs hit the network
 
   e.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const network = fetch(req).then((res) => {
-        if (res && res.status === 200 && res.type === "basic") cache.put(req, res.clone());
+    fetch(req)
+      .then((res) => {
+        if (res && res.status === 200 && res.type === "basic") {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
         return res;
-      }).catch(() => cached);
-      return cached || network;
-    })
+      })
+      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match("./index.html")))
   );
 });

@@ -20,9 +20,9 @@ export const AI_MODELS = [
 
 export function getSettings() {
   try {
-    return Object.assign({ apiKey: "", model: "claude-opus-4-8" }, JSON.parse(localStorage.getItem(LS_KEY) || "{}"));
+    return Object.assign({ apiKey: "", model: "claude-opus-4-8", freeAI: true }, JSON.parse(localStorage.getItem(LS_KEY) || "{}"));
   } catch {
-    return { apiKey: "", model: "claude-opus-4-8" };
+    return { apiKey: "", model: "claude-opus-4-8", freeAI: true };
   }
 }
 export function saveSettings(s) {
@@ -83,7 +83,68 @@ export async function explainSolution(analysis, lang) {
   return await callClaude({ system: sys, content, maxTokens: 1800 });
 }
 
-/* ----------------------------- HTTP plumbing ----------------------------- */
+/* -------------------- free keyless online GPT (pollinations) -------------- */
+/*
+ * A genuinely free, no-key, no-signup LLM via pollinations.ai (CORS-enabled).
+ * Best-effort: may be slow or briefly unavailable, so callers fall back to the
+ * offline analyzer. The task text is sent to that third-party service.
+ */
+const FREE_URL = "https://text.pollinations.ai/openai";
+
+export function freeAIEnabled() {
+  return getSettings().freeAI !== false;
+}
+
+export async function freeUnderstand(text) {
+  try {
+    return await freeViaPost(text);
+  } catch {
+    return await freeViaGet(text); // some deployments only serve the GET text endpoint
+  }
+}
+
+async function freeViaPost(text) {
+  const body = {
+    model: "openai",
+    referrer: "norma",
+    private: true,
+    messages: [
+      { role: "system", content: EXTRACT_SYSTEM },
+      { role: "user", content: "Task:\n" + text },
+    ],
+  };
+  const resp = await withTimeout((signal) =>
+    fetch(FREE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal }), 45000);
+  if (!resp.ok) throw new Error("free-api: " + resp.status);
+  const ct = resp.headers.get("content-type") || "";
+  let content;
+  if (ct.includes("application/json")) {
+    const data = await resp.json();
+    content = data?.choices?.[0]?.message?.content ?? (typeof data === "string" ? data : JSON.stringify(data));
+  } else {
+    content = await resp.text();
+  }
+  if (!content) throw new Error("empty");
+  return parseRelationJSON(content);
+}
+
+async function freeViaGet(text) {
+  const prompt = EXTRACT_SYSTEM + "\n\nTask:\n" + text + "\n\nReturn only the JSON object.";
+  const url = "https://text.pollinations.ai/" + encodeURIComponent(prompt) + "?model=openai&referrer=norma";
+  const resp = await withTimeout((signal) => fetch(url, { signal }), 45000);
+  if (!resp.ok) throw new Error("free-api-get: " + resp.status);
+  const content = await resp.text();
+  if (!content) throw new Error("empty");
+  return parseRelationJSON(content);
+}
+
+function withTimeout(make, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  return Promise.resolve(make(ctrl.signal)).finally(() => clearTimeout(timer));
+}
+
+/* ------------------------------ HTTP plumbing ----------------------------- */
 async function callClaude({ system, content, maxTokens }) {
   const { apiKey, model } = getSettings();
   if (!apiKey) throw new Error("no-key");

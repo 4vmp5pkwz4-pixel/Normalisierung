@@ -155,17 +155,24 @@ function wireText() {
   });
 }
 
-function runAnalyzeFromText() {
+async function runAnalyzeFromText() {
   const text = $("fdInput").value;
   let parsed = parseProblem(text);
   if ($("relName").value.trim()) parsed.name = $("relName").value.trim();
-  // prose fallback: no symbolic dependencies found → try the free offline GPT
+  // prose fallback: no symbolic dependencies found → free offline GPT, then free online AI
   if (!parsed.fds.length && !parsed.mvds.length && /\p{L}/u.test(text)) {
     const nlu = extractRelation(text, parsed.name);
-    if (nlu.fds.length) parsed = { name: parsed.name, attributes: nlu.attributes, fds: nlu.fds, mvds: [], warnings: [] };
+    if (nlu.fds.length) parsed = relToParsed(nlu);
+    else if (AI.freeAIEnabled()) {
+      toast(t("gpt.online"));
+      try { const rel = await AI.freeUnderstand(text); if (rel.fds.length) parsed = relToParsed(rel); } catch {}
+    }
   }
   showParsed(parsed);
   runAnalysis(parsed);
+}
+function relToParsed(r) {
+  return { name: r.name || "R", attributes: r.attributes, fds: r.fds, mvds: r.mvds || [], warnings: [] };
 }
 
 function showParsed(parsed) {
@@ -517,32 +524,57 @@ function refreshAiKeyHint() {
   $("aiUnderstandBtn").hidden = !AI.hasKey();
 }
 
-/** Free, offline relationship extraction (no key, no network). */
-function runSmart() {
+/**
+ * Free relationship extraction: instant offline analyzer first; if that finds
+ * nothing, the free keyless online AI (when enabled). Always gives feedback.
+ */
+async function runSmart() {
   const text = $("aiInput").value.trim() || $("fdInput").value.trim();
   if (!text) { toast(t("warn.no-dependencies")); return; }
   const name = $("relName").value.trim() || "R";
-  const r = extractRelation(text, name);
-  showDetected(r);
-  if (!r.fds.length) return;
-  applyRelationToInputs(r);
-  runAnalysis({ name: r.name, attributes: r.attributes, fds: r.fds, mvds: r.mvds || [], warnings: [] });
+  const status = $("aiStatus");
+
+  const local = extractRelation(text, name);
+  if (local.fds.length) { setStatus(status, "ok", "✓ " + t("gpt.local")); useExtracted(local); return; }
+
+  if (AI.freeAIEnabled()) {
+    setStatus(status, "loading", t("gpt.online"));
+    const btn = $("aiSmartBtn"); btn.disabled = true;
+    try {
+      const rel = await AI.freeUnderstand(text);
+      if (rel.fds.length) { setStatus(status, "ok", "✓ " + t("gpt.onlineOk")); useExtracted(rel); return; }
+      showDetected(local); setStatus(status, "err", t("gpt.none"));
+    } catch {
+      showDetected(local); setStatus(status, "err", t("gpt.onlineFail"));
+    } finally { btn.disabled = false; }
+    return;
+  }
+  showDetected(local); setStatus(status, "err", t("gpt.none"));
 }
 
+function useExtracted(r) {
+  showDetected(r);
+  applyRelationToInputs(r);
+  runAnalysis(relToParsed(r));
+}
+function setStatus(box, cls, text) { box.hidden = false; box.className = "ai-status " + cls; box.textContent = text; }
+
 function showDetected(r) {
+  const entities = r.entities || r.attributes || [];
+  const relations = r.relations || (r.fds || []).map((f) => `${f.lhs.join(", ")} → ${f.rhs.join(", ")}`);
   const box = $("detected");
   box.hidden = false; box.innerHTML = "";
   box.append(el("div", "detected-head", t("gpt.detected")));
   const er = el("div", "detected-row");
   er.append(el("span", "detected-label", t("gpt.entities")));
   const ec = el("div", "chips");
-  if (r.entities.length) r.entities.forEach((a) => ec.append(el("span", "chip chip-attr", a)));
+  if (entities.length) entities.forEach((a) => ec.append(el("span", "chip chip-attr", a)));
   else ec.append(el("span", "muted", "∅"));
   er.append(ec); box.append(er);
   const rr = el("div", "detected-row");
   rr.append(el("span", "detected-label", t("gpt.relations")));
   const rc = el("div", "fd-list");
-  if (r.relations.length) r.relations.forEach((s) => rc.append(el("span", "fd-pill", s)));
+  if (relations.length) relations.forEach((s) => rc.append(el("span", "fd-pill", s)));
   else rc.append(el("span", "muted", t("gpt.none")));
   rr.append(rc); box.append(rr);
 }
@@ -598,6 +630,7 @@ function wireSettings() {
     document.body.classList.toggle("reduce-motion", state.reduceMotion);
     if (state.graph) state.graph.setAutoRotate(!state.reduceMotion && $("rotateToggle").checked);
   });
+  $("freeAi").addEventListener("change", (e) => { AI.saveSettings({ freeAI: e.target.checked }); flashSaved(); });
   $("saveAi").addEventListener("click", () => {
     AI.saveSettings({ apiKey: $("apiKey").value.trim(), model: $("aiModel").value });
     flashSaved(); refreshAiKeyHint();
@@ -608,6 +641,7 @@ function loadAiSettings() {
   const s = AI.getSettings();
   $("apiKey").value = s.apiKey || "";
   if ($("aiModel")) $("aiModel").value = s.model || "claude-opus-4-8";
+  if ($("freeAi")) $("freeAi").checked = s.freeAI !== false;
 }
 function flashSaved() {
   const f = $("savedFlag"); f.hidden = false;

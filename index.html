@@ -236,7 +236,14 @@
 
           <hr class="sep" />
 
-          <h3 data-i18n="set.ai">AI (Anthropic Claude)</h3>
+          <h3 data-i18n="set.aiSection">Artificial intelligence</h3>
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="set.freeai">Free AI (online, no key)</span>
+            <label class="switch"><input type="checkbox" id="freeAi" /><span></span></label>
+          </div>
+          <p class="hint" data-i18n="set.freeaiHint"></p>
+
+          <h3 data-i18n="set.ai" class="sub">Premium AI (optional)</h3>
           <div class="setting-col">
             <label class="field-label" data-i18n="set.apiKey">API key</label>
             <input type="password" id="apiKey" class="text-input" data-i18n-ph="set.apiKeyPh" autocomplete="off" />

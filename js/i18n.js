@@ -82,9 +82,17 @@ const DICT = {
   },
   "gpt.deep": { ru: "Глубокий разбор через Claude", en: "Deep parse via Claude", de: "Tiefe Analyse via Claude" },
   "gpt.deepHint": {
-    ru: "Для очень сложного или рукописного текста подключите ключ Claude в настройках — это необязательно.",
-    en: "For very complex or handwritten text, add a Claude key in Settings — optional.",
-    de: "Für sehr komplexen oder handschriftlichen Text einen Claude-Schlüssel in den Einstellungen hinterlegen — optional.",
+    ru: "Бесплатно и без ключа. Если текст сложный, включите «Бесплатный ИИ (онлайн)» в настройках — он разберёт любой текст без ключа и регистрации.",
+    en: "Free and keyless. For tricky text, enable “Free AI (online)” in Settings — it parses any text with no key or sign-up.",
+    de: "Kostenlos und ohne Schlüssel. Bei schwierigem Text „Kostenlose KI (online)“ in den Einstellungen aktivieren — sie analysiert jeden Text ohne Schlüssel.",
+  },
+  "gpt.local": { ru: "Распознано офлайн-анализатором", en: "Recognized by the offline analyzer", de: "Vom Offline-Analyzer erkannt" },
+  "gpt.online": { ru: "Бесплатный онлайн-ИИ анализирует…", en: "Free online AI is analyzing…", de: "Kostenlose Online-KI analysiert…" },
+  "gpt.onlineOk": { ru: "Распознано бесплатным онлайн-ИИ", en: "Recognized by the free online AI", de: "Von der kostenlosen Online-KI erkannt" },
+  "gpt.onlineFail": {
+    ru: "Бесплатный онлайн-ИИ сейчас недоступен. Попробуйте ещё раз или переформулируйте текст.",
+    en: "The free online AI is unavailable right now. Try again or rephrase the text.",
+    de: "Die kostenlose Online-KI ist gerade nicht verfügbar. Erneut versuchen oder Text umformulieren.",
   },
 
   /* ---------------------------------- AI -------------------------------------- */
@@ -201,7 +209,14 @@ const DICT = {
   "set.theme": { ru: "Оформление", en: "Theme", de: "Erscheinungsbild" },
   "set.day": { ru: "Дневной", en: "Day", de: "Tag" },
   "set.night": { ru: "Ночной", en: "Night", de: "Nacht" },
-  "set.ai": { ru: "ИИ (Anthropic Claude)", en: "AI (Anthropic Claude)", de: "KI (Anthropic Claude)" },
+  "set.freeai": { ru: "Бесплатный ИИ (онлайн, без ключа)", en: "Free AI (online, no key)", de: "Kostenlose KI (online, ohne Schlüssel)" },
+  "set.freeaiHint": {
+    ru: "Бесплатный онлайн-ИИ для разбора любого текста — без ключа и регистрации (сервис pollinations.ai). Если выключить, работает только встроенный офлайн-анализатор. Встроенный офлайн-анализатор бесплатен всегда.",
+    en: "Free online AI that parses any text — no key, no sign-up (pollinations.ai). If off, only the built-in offline analyzer is used. The offline analyzer is always free.",
+    de: "Kostenlose Online-KI für jeden Text — ohne Schlüssel, ohne Anmeldung (pollinations.ai). Wenn aus, wird nur der integrierte Offline-Analyzer genutzt. Der Offline-Analyzer ist immer kostenlos.",
+  },
+  "set.aiSection": { ru: "Искусственный интеллект", en: "Artificial intelligence", de: "Künstliche Intelligenz" },
+  "set.ai": { ru: "Премиум-ИИ (ваш ключ Anthropic) — необязательно", en: "Premium AI (your Anthropic key) — optional", de: "Premium-KI (Ihr Anthropic-Schlüssel) — optional" },
   "set.apiKey": { ru: "Ключ API", en: "API key", de: "API-Schlüssel" },
   "set.apiKeyPh": { ru: "sk-ant-…", en: "sk-ant-…", de: "sk-ant-…" },
   "set.model": { ru: "Модель", en: "Model", de: "Modell" },
